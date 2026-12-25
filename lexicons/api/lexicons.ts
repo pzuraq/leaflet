@@ -1675,6 +1675,32 @@ export const schemaDict = {
             description:
               'Display width of the image in pixels, capped at the page width.',
           },
+          uncappedHeight: {
+            type: 'boolean',
+            description:
+              'Whether the image should be drawn at its whole height, however tall, where a reader would otherwise limit how tall an image is.',
+          },
+          caption: {
+            type: 'ref',
+            ref: 'lex:pub.leaflet.blocks.image#caption',
+            description:
+              'A caption shown with the image. It is not the alt text, and alt text is never shown in its place.',
+          },
+          crop: {
+            type: 'ref',
+            ref: 'lex:pub.leaflet.blocks.image#aspectRatio',
+            description:
+              'A shape to draw the image in, covering it: what falls outside is cut off, evenly from each side.',
+          },
+          variants: {
+            type: 'array',
+            items: {
+              type: 'ref',
+              ref: 'lex:pub.leaflet.blocks.image#variant',
+            },
+            description:
+              "Other renderings of the image, for a figure wider than the narrowest. The block's own image, aspectRatio and crop are the base, drawn where no variant applies; a reader that ignores variants draws only the base.",
+          },
         },
       },
       aspectRatio: {
@@ -1686,6 +1712,53 @@ export const schemaDict = {
           },
           height: {
             type: 'integer',
+          },
+        },
+      },
+      caption: {
+        type: 'object',
+        required: ['plaintext'],
+        properties: {
+          plaintext: {
+            type: 'string',
+          },
+          facets: {
+            type: 'array',
+            items: {
+              type: 'ref',
+              ref: 'lex:pub.leaflet.richtext.facet',
+            },
+          },
+        },
+      },
+      variant: {
+        type: 'object',
+        description:
+          "A rendering of the image for a wider figure. The figure's width is set by the block's width and fullBleed alone, never by a variant, and the widest variant that fits it is the one drawn.",
+        required: ['minWidth'],
+        properties: {
+          minWidth: {
+            type: 'integer',
+            minimum: 1,
+            description:
+              'The width of the figure, in CSS pixels, from which this is drawn. At most one variant per width.',
+          },
+          image: {
+            type: 'blob',
+            accept: ['image/*'],
+            maxSize: 1000000,
+            description: "Defaults to the block's image.",
+          },
+          aspectRatio: {
+            type: 'ref',
+            ref: 'lex:pub.leaflet.blocks.image#aspectRatio',
+            description: "The shape of this variant's image, given with it.",
+          },
+          crop: {
+            type: 'ref',
+            ref: 'lex:pub.leaflet.blocks.image#aspectRatio',
+            description:
+              'A shape to draw this variant in, covering it. Not inherited from the block: a variant without one is drawn whole.',
           },
         },
       },
