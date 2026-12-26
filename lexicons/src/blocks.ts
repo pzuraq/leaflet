@@ -274,6 +274,8 @@ export const PubLeafletBlocksImage: LexiconDoc = {
         aspectRatio: {
           type: "ref",
           ref: "#aspectRatio",
+          description:
+            "The shape to draw the image in. Usually this is the image's own size. If it is a different shape, the image covers it, and is cropped evenly from the center.",
         },
         fullBleed: {
           type: "boolean",
@@ -285,6 +287,27 @@ export const PubLeafletBlocksImage: LexiconDoc = {
           description:
             "Display width of the image in pixels, capped at the page width.",
         },
+        uncappedHeight: {
+          type: "boolean",
+          description:
+            "Whether the image should ignore height restrictions. Readers typically constrain images for a good UX, but this setting can hint to them that the author intends for the height to be taller. It may not be fully uncapped, this is up to the reader to decide.",
+        },
+        zoomable: {
+          type: "boolean",
+          description:
+            "Whether the image can be opened larger, on its own. It can unless this is false, for an image that is only decoration or has nothing more to show.",
+        },
+        caption: {
+          type: "ref",
+          ref: "#caption",
+          description:
+            "A caption shown with the image. This is separate from alt text, which should always be visible only to screen readers. Captions should be visible to anyone.",
+        },
+        variants: {
+          type: "array",
+          items: { type: "ref", ref: "#variant" },
+          description: "Variants of the image for different screen sizes.",
+        },
       },
     },
     aspectRatio: {
@@ -293,6 +316,43 @@ export const PubLeafletBlocksImage: LexiconDoc = {
       properties: {
         width: { type: "integer" },
         height: { type: "integer" },
+      },
+    },
+    caption: {
+      type: "object",
+      required: ["plaintext"],
+      properties: {
+        plaintext: { type: "string" },
+        facets: {
+          type: "array",
+          items: { type: "ref", ref: PubLeafletRichTextFacet.id },
+        },
+      },
+    },
+    variant: {
+      type: "object",
+      description:
+        "Image variants are different styles applied at different container sizes. The main image is considered the default and smallest image, and variants are applied when the container is greater than their minWidth. An important note is that the reader should apply these sizes using CSS container queries if the container is not the full width of the window, this way no matter the size of the container, it shows the intended image for that size.",
+      required: ["minWidth"],
+      properties: {
+        minWidth: {
+          type: "integer",
+          minimum: 1,
+          description: "The minimum width of the image variant, in CSS pixels.",
+        },
+        image: {
+          type: "blob",
+          accept: ["image/*"],
+          maxSize: 1000000,
+          description:
+            "Alternative image for this size, defaults to the block's image.",
+        },
+        aspectRatio: {
+          type: "ref",
+          ref: "#aspectRatio",
+          description:
+            "Overrides aspect ratio for this size. This can crop the same source at different sizes.",
+        },
       },
     },
   },
