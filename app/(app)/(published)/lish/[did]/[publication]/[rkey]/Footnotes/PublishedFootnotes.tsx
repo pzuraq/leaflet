@@ -5,6 +5,7 @@ import {
   PubLeafletBlocksText,
   PubLeafletBlocksHeader,
   PubLeafletBlocksBlockquote,
+  PubLeafletBlocksImage,
   PubLeafletBlocksOrderedList,
   PubLeafletBlocksUnorderedList,
   PubLeafletPagesLinearDocument,
@@ -18,7 +19,8 @@ import {
 type SourceBlock =
   | PubLeafletBlocksText.Main
   | PubLeafletBlocksHeader.Main
-  | PubLeafletBlocksBlockquote.Main;
+  | PubLeafletBlocksBlockquote.Main
+  | PubLeafletBlocksImage.Caption;
 
 export type PublishedFootnote = {
   footnoteId: string;
@@ -57,8 +59,12 @@ export function collectFootnotesFromBlocks(
     }
   }
 
-  function scanBlockContent(content: SourceBlock | { $type?: string }) {
-    if (
+  function scanBlockContent(
+    content: SourceBlock | PubLeafletBlocksImage.Main | { $type?: string },
+  ) {
+    if (PubLeafletBlocksImage.isMain(content)) {
+      if (content.caption) scanFacets(content.caption);
+    } else if (
       PubLeafletBlocksText.isMain(content) ||
       PubLeafletBlocksHeader.isMain(content) ||
       PubLeafletBlocksBlockquote.isMain(content)

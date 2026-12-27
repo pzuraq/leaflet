@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { CSSProperties, useState } from "react";
 import { ReadOnlyAltText } from "components/Blocks/ReadOnlyAltText";
 import { ImageErrorState, useImageLoadStatus } from "components/ImageLoadState";
 import { useCanvasImage } from "src/canvasZoom/CanvasZoomProvider";
@@ -32,10 +32,17 @@ export function PublishedImageBlock(props: {
       : `${props.src}${props.src.includes("?") ? "&" : "?"}reload=${reloads}`;
   let { status, imgProps, reset } = useImageLoadStatus(src);
 
-  let imageStyle =
-    !props.isFullBleed && props.displayWidth
-      ? { width: props.displayWidth, maxWidth: "100%", height: "auto" as const }
-      : undefined;
+  let imageStyle: CSSProperties = {
+    ...(props.width && props.height
+      ? {
+          aspectRatio: `${props.width} / ${props.height}`,
+          objectFit: "cover",
+        }
+      : {}),
+    ...(!props.isFullBleed && props.displayWidth
+      ? { width: props.displayWidth, maxWidth: "100%", height: "auto" }
+      : {}),
+  };
   let mediaClassName = `${props.isFullBleed ? "w-full border-none" : "rounded-lg border border-transparent "}  ${props.className ?? ""}`;
 
   return (

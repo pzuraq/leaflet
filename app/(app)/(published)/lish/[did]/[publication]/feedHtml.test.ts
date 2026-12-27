@@ -205,6 +205,22 @@ describe("blocksToFeedHtml", () => {
     );
   });
 
+  test("a captioned image is a figure", () => {
+    const html = render([
+      {
+        block: {
+          $type: "pub.leaflet.blocks.image",
+          image: { ref: { $link: "bafycid" } },
+          aspectRatio: { width: 800, height: 600 },
+          caption: { plaintext: "One < two" },
+        },
+      },
+    ]);
+    expect(html).toMatch(
+      /^<figure><img [^>]*\/><figcaption>One &lt; two<\/figcaption><\/figure>$/,
+    );
+  });
+
   test("bluesky post embeds link out to bsky.app", () => {
     const html = render([
       {

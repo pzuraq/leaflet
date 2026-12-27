@@ -14,10 +14,16 @@ import {
 } from "src/utils/blobRefToSrc";
 import { GalleryImage } from "components/Blocks/ImageGalleryBlock/shared";
 import { pageBlocksInOrder } from "src/utils/pageBlocksInOrder";
+import { imageRenditions } from "./imageRenditions";
 
 // The clicked image is found by blob CID, which is stable no matter what
 // display transform each renderer requests.
-export type PostImage = GalleryImage & { cid: string };
+export type PostImage = GalleryImage & {
+  cid: string;
+  zoomable: boolean;
+  /** Every rendition of the block, when it has variants. */
+  renditions?: PostImage[];
+};
 
 // Collect every image on a page in document order — standalone image blocks and
 // each gallery's children flattened inline — so a standalone image's lightbox
@@ -35,18 +41,28 @@ export function collectPostImages(
   }) => {
     let block = b.block;
     if (PubLeafletBlocksImage.isMain(block)) {
-      images.push({
-        cid: blobRefCid(block.image.ref),
-        src: blobRefToSrc(block.image.ref, did, undefined, {
-          width: POST_BODY_IMAGE_WIDTH,
+      let alt = block.alt || "";
+      let zoomable = block.zoomable !== false;
+      let renditions = imageRenditions(block).map(
+        ({ image, aspectRatio }): PostImage => ({
+          cid: blobRefCid(image.ref),
+          src: blobRefToSrc(image.ref, did, undefined, {
+            width: POST_BODY_IMAGE_WIDTH,
+          }),
+          fullSrc: blobRefToSrc(image.ref, did, undefined, {
+            width: LIGHTBOX_IMAGE_WIDTH,
+          }),
+          alt,
+          width: aspectRatio?.width ?? 0,
+          height: aspectRatio?.height ?? 0,
+          zoomable,
         }),
-        fullSrc: blobRefToSrc(block.image.ref, did, undefined, {
-          width: LIGHTBOX_IMAGE_WIDTH,
-        }),
-        alt: block.alt || "",
-        width: block.aspectRatio?.width ?? 0,
-        height: block.aspectRatio?.height ?? 0,
-      });
+      );
+      images.push(
+        renditions.length > 1
+          ? { ...renditions[0], renditions }
+          : renditions[0],
+      );
     } else if (PubLeafletBlocksImageGallery.isMain(block)) {
       for (let i of block.images)
         images.push({
@@ -60,6 +76,7 @@ export function collectPostImages(
           alt: i.alt || "",
           width: i.aspectRatio.width,
           height: i.aspectRatio.height,
+          zoomable: true,
         });
     } else if (PubLeafletBlocksUnorderedList.isMain(block)) {
       block.children.forEach((child) => walkListItem(child, false));

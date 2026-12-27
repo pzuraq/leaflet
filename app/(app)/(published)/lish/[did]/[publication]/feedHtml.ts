@@ -15,7 +15,7 @@ import { RichText } from "./[rkey]/Blocks/TextBlockCore";
 // Feed readers render item content with their own HTML parser and stylesheet,
 // so the site renderers (tailwind classes, inline styles, shiki markup) come
 // out as unstyled soup in every reader. This serializer emits only portable
-// semantic HTML — p/h1-h6/b/i/u/s/a/ul/ol/blockquote/pre/img — with no
+// semantic HTML — p/h1-h6/b/i/u/s/a/ul/ol/blockquote/pre/img/figure — with no
 // classes, so any consumer can style it.
 
 type AnyBlock = PubLeafletPagesLinearDocument.Block["block"];
@@ -122,7 +122,10 @@ function createFeedRenderContext(
     "pub.leaflet.blocks.horizontalRule": () => "<hr/>",
     "pub.leaflet.blocks.unorderedList": (b) => renderUnorderedList(b, ctx),
     "pub.leaflet.blocks.orderedList": (b) => renderOrderedList(b, ctx),
-    "pub.leaflet.blocks.image": image,
+    "pub.leaflet.blocks.image": (b) =>
+      b.caption?.plaintext.trim()
+        ? `<figure>${image(b)}<figcaption>${renderRichText(b.caption.plaintext, b.caption.facets, ctx)}</figcaption></figure>`
+        : image(b),
     "pub.leaflet.blocks.imageGallery": (b) => b.images.map(image).join("\n"),
     "pub.leaflet.blocks.website": (b) => {
       const label = b.title?.trim() || b.src;

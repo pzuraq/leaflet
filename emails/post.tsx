@@ -1464,13 +1464,34 @@ const BlockRenderer = ({
       // would blow out our 28rem container. `max-width: <natural>px` keeps
       // smaller images from being upscaled.
       const naturalWidth = block.aspectRatio?.width;
+      const align = resolveBlockAlignment(alignment);
       return (
-        <ImageBlock
-          src={src}
-          alt={block.alt ?? ""}
-          naturalWidth={naturalWidth}
-          align={resolveBlockAlignment(alignment)}
-        />
+        <>
+          <ImageBlock
+            src={src}
+            alt={block.alt ?? ""}
+            naturalWidth={naturalWidth}
+            align={align}
+          />
+          {block.caption?.plaintext.trim() && (
+            <Text
+              small
+              style={{
+                color: colors.tertiary,
+                fontFamily: theme.bodyFont,
+                marginTop: 4 - BLOCK_MARGIN_BOTTOM,
+                textAlign: align,
+              }}
+            >
+              <RichTextSpans
+                plaintext={block.caption.plaintext}
+                facets={block.caption.facets}
+                theme={theme}
+                assetsBaseUrl={assetsBaseUrl}
+              />
+            </Text>
+          )}
+        </>
       );
     },
     "pub.leaflet.blocks.website": (block) => {

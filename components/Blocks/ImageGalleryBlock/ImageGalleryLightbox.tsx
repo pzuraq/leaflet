@@ -199,8 +199,10 @@ export function LightboxSlide(props: { image: GalleryImage }) {
   }, [image.fullSrc, image.src]);
 
   // Pinning the box to the original's dimensions keeps it from resizing when
-  // the larger version swaps in.
-  let hasSize = image.width > 0 && image.height > 0;
+  // the larger version swaps in. A cropped image's dimensions are the crop's,
+  // and the lightbox shows all of it, so it isn't pinned.
+  let [isCropped, setIsCropped] = useState(false);
+  let hasSize = image.width > 0 && image.height > 0 && !isCropped;
   return (
     <div className="flex-1 h-full w-full flex flex-col gap-3 min-h-0 justify-center items-center px-4 sm:px-8">
       <img
@@ -213,6 +215,13 @@ export function LightboxSlide(props: { image: GalleryImage }) {
         width={hasSize ? image.width : undefined}
         height={hasSize ? image.height : undefined}
         className=" min-h-0 max-w-full object-contain"
+        onLoad={(e) => {
+          let { naturalWidth, naturalHeight } = e.currentTarget;
+          if (!hasSize || !naturalWidth || !naturalHeight) return;
+          let stretch =
+            (image.width / image.height) * (naturalHeight / naturalWidth);
+          setIsCropped(Math.abs(stretch - 1) > 0.02);
+        }}
         onClick={(e) => e.stopPropagation()}
       />
       <div></div>

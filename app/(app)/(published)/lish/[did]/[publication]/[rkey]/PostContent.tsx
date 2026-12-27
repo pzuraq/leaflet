@@ -32,6 +32,7 @@ import type { NormalizedPublication } from "src/utils/normalizeRecords";
 import {
   blobRefCid,
   blobRefToSrc,
+  LIGHTBOX_IMAGE_WIDTH,
   POST_BODY_IMAGE_WIDTH,
 } from "src/utils/blobRefToSrc";
 import { snapToImageWidth } from "supabase/imageSizes";
@@ -61,6 +62,9 @@ import { ScaledCanvas } from "components/Blocks/ScaledCanvas";
 import { ReadOnlyAltText } from "components/Blocks/ReadOnlyAltText";
 import { PublishedImageGallery } from "./Blocks/PublishedImageGallery";
 import { PublishedImageBlock } from "./Blocks/PublishedImageBlock";
+import { PublishedImageRenditions } from "./Blocks/PublishedImageRenditions";
+import { BaseTextBlock } from "./Blocks/BaseTextBlock";
+import { ImageRendition, imageRenditions } from "./imageRenditions";
 import { useOpenImageLightbox } from "./GlobalImageLightbox";
 import { PublishedPollBlock } from "./Blocks/PublishedPollBlock";
 import { PollData } from "./fetchPollData";
@@ -746,16 +750,12 @@ export let Block = ({
       // A canvas block has a fixed width and the zoom layer is rasterized at
       // 1 canvas px per CSS px, so a body-column-sized image only costs
       // decode time (the first zoom-out decodes every image on the page).
-      let src = blobRefToSrc(block.image.ref, did, undefined, {
-        width: canvasWidth
-          ? snapToImageWidth(Math.ceil(canvasWidth * 2))
-          : POST_BODY_IMAGE_WIDTH,
-      });
-      let cid = blobRefCid(block.image.ref);
-      let videoSrc =
-        block.image.mimeType === "image/gif"
-          ? blobRefToSrc(block.image.ref, did, undefined, { format: "mp4" })
-          : undefined;
+      let bodyWidth = canvasWidth
+        ? snapToImageWidth(Math.ceil(canvasWidth * 2))
+        : POST_BODY_IMAGE_WIDTH;
+      let renditions = imageRenditions(block);
+      let caption = block.caption?.plaintext.trim() ? block.caption : undefined;
+      let canZoom = canOpenLightbox && block.zoomable !== false;
       let isFullBleed = block.fullBleed;
       let prevIsFullBleed =
         previousBlock?.block &&
@@ -770,38 +770,80 @@ export let Block = ({
         ? `
           -mx-3 sm:-mx-4 rounded-[0px]! sm:w-[calc(100%+32px)] w-[calc(100%+24px)]
           ${isFirst ? "-mt-2 sm:-mt-3" : prevIsFullBleed ? "-mt-[5px]" : ""}
-          ${isLast ? "-mb-1 sm:-mb-4" : nextIsFullBleed ? "-mb-[9px]" : ""}
+          ${caption ? "" : isLast ? "-mb-1 sm:-mb-4" : nextIsFullBleed ? "-mb-[9px]" : ""}
         `
         : "";
+      let responsiveClassName =
+        renditions.length > 1
+          ? `@container ${isFullBleed ? "" : "w-full min-w-0"}`
+          : "";
 
-      return (
-        <div
-          className={`imageBlock flex ${isFullBleed ? "" : alignment} ${fullBleedClassName}`}
-          {...blockProps}
-        >
+      let renderRendition = ({ image, aspectRatio }: ImageRendition) => {
+        let cid = blobRefCid(image.ref);
+        // A second crop of the same file shows only part of its width, so it
+        // needs more pixels than the column does.
+        let isShared =
+          renditions.filter((r) => blobRefCid(r.image.ref) === cid).length > 1;
+
+        return (
           <PublishedImageBlock
-            src={src}
+            src={blobRefToSrc(image.ref, did, undefined, {
+              width: isShared ? LIGHTBOX_IMAGE_WIDTH : bodyWidth,
+            })}
             alt={block.alt}
-            height={block.aspectRatio?.height}
-            width={block.aspectRatio?.width}
+            height={aspectRatio?.height}
+            width={aspectRatio?.width}
             displayWidth={block.width}
-            mimeType={block.image.mimeType}
-            videoSrc={videoSrc}
+            mimeType={image.mimeType}
+            videoSrc={
+              image.mimeType === "image/gif"
+                ? blobRefToSrc(image.ref, did, undefined, { format: "mp4" })
+                : undefined
+            }
             isFullBleed={isFullBleed}
             className={className}
             // The first block of a page is the one image plausibly above the
-            // fold; everything below defers.
-            loading={isFirst ? undefined : "lazy"}
+            // fold; everything below defers. So does an image with variants,
+            // or the hidden ones would download too.
+            loading={isFirst && renditions.length === 1 ? undefined : "lazy"}
             onOpenLightbox={
-              canOpenLightbox ? () => openLightbox?.(pageId, cid) : undefined
+              canZoom ? () => openLightbox?.(pageId, cid) : undefined
             }
             onOpenAltInLightbox={
-              canOpenLightbox
+              canZoom
                 ? () => openLightbox?.(pageId, cid, { altExpanded: true })
                 : undefined
             }
           />
-        </div>
+        );
+      };
+
+      let Wrapper: "figure" | "div" = caption ? "figure" : "div";
+
+      return (
+        <Wrapper
+          className={`imageBlock flex ${caption ? "flex-wrap" : ""} ${isFullBleed ? "" : alignment} ${fullBleedClassName} ${responsiveClassName}`}
+          {...blockProps}
+        >
+          <PublishedImageRenditions
+            renditions={renditions}
+            renderRendition={renderRendition}
+          />
+          {caption && (
+            <figcaption
+              className={`basis-full -mt-1 text-tertiary ${alignment} ${isFullBleed ? "px-3 sm:px-4" : ""} ${isLast ? "mb-3 sm:mb-4" : "mb-2"}`}
+              style={{ fontSize: "0.875em" }}
+            >
+              <BaseTextBlock
+                plaintext={caption.plaintext}
+                facets={caption.facets}
+                index={index}
+                preview={preview}
+                footnoteIndexMap={footnoteIndexMap}
+              />
+            </figcaption>
+          )}
+        </Wrapper>
       );
     },
     "pub.leaflet.blocks.imageGallery": (block) => {
